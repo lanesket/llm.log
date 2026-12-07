@@ -16,6 +16,9 @@ type Server struct {
 	mux     *http.ServeMux
 	devMode bool
 
+	// reverseUpstream is set when the UI is served by `llm-log reverse`; the status then describes that.
+	reverseUpstream string
+
 	// Dashboard cache (single entry — only the last response is cached)
 	cacheMu    sync.RWMutex
 	cacheMaxID int64
@@ -77,4 +80,9 @@ func spaHandler(webFS fs.FS) http.Handler {
 		}
 		fileServer.ServeHTTP(w, r)
 	})
+}
+
+// SetReverseUpstream marks the UI as served by reverse mode, forwarding to upstream.
+func (s *Server) SetReverseUpstream(upstream string) {
+	s.reverseUpstream = upstream
 }

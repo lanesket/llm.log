@@ -4,6 +4,8 @@ export interface StatusResponse {
   pid: number | null;
   uptime_seconds: number | null;
   port: number | null;
+  mode?: string;
+  upstream?: string;
 }
 
 // Dashboard

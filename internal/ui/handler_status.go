@@ -20,9 +20,16 @@ type statusResponse struct {
 	PID           *int   `json:"pid"`
 	UptimeSeconds *int64 `json:"uptime_seconds"`
 	Port          *int   `json:"port"`
+	Mode          string `json:"mode,omitempty"`
+	Upstream      string `json:"upstream,omitempty"`
 }
 
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
+	// In reverse mode the proxy is this process, not the local capture daemon.
+	if s.reverseUpstream != "" {
+		writeJSON(w, http.StatusOK, statusResponse{ProxyRunning: true, Mode: "reverse", Upstream: s.reverseUpstream})
+		return
+	}
 	pid, running := daemon.IsRunning(s.dataDir)
 	if !running {
 		writeJSON(w, http.StatusOK, statusResponse{ProxyRunning: false})
