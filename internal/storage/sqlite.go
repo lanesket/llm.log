@@ -2,6 +2,7 @@ package storage
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -52,6 +53,11 @@ func migrate(db *sql.DB) error {
 			request_body  BLOB,
 			response_body BLOB
 		);
+		CREATE TABLE IF NOT EXISTS headers (
+			request_id       INTEGER PRIMARY KEY REFERENCES requests(id) ON DELETE CASCADE,
+			request_headers  TEXT,
+			response_headers TEXT
+		);
 		CREATE INDEX IF NOT EXISTS idx_requests_timestamp ON requests(timestamp);
 		CREATE INDEX IF NOT EXISTS idx_requests_provider  ON requests(provider);
 		CREATE INDEX IF NOT EXISTS idx_requests_model     ON requests(model);
@@ -92,6 +98,12 @@ func (s *SQLite) SaveBatch(recs []*Record) error {
 	}
 	defer insertBody.Close()
 
+	insertHeaders, err := tx.Prepare(`INSERT INTO headers (request_id, request_headers, response_headers) VALUES (?, ?, ?)`)
+	if err != nil {
+		return fmt.Errorf("prepare headers insert: %w", err)
+	}
+	defer insertHeaders.Close()
+
 	for _, rec := range recs {
 		ts := rec.Timestamp.UTC().Format(time.RFC3339)
 		streaming := 0
@@ -125,6 +137,20 @@ func (s *SQLite) SaveBatch(recs []*Record) error {
 
 		if _, err = insertBody.Exec(id, reqBody, respBody); err != nil {
 			return err
+		}
+
+		if rec.RequestHeaders != nil || rec.ResponseHeaders != nil {
+			reqHdr, err := marshalHeaders(rec.RequestHeaders)
+			if err != nil {
+				return fmt.Errorf("encode request headers: %w", err)
+			}
+			respHdr, err := marshalHeaders(rec.ResponseHeaders)
+			if err != nil {
+				return fmt.Errorf("encode response headers: %w", err)
+			}
+			if _, err = insertHeaders.Exec(id, reqHdr, respHdr); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -224,8 +250,10 @@ func (s *SQLite) Recent(n int, from, to time.Time, provider, source string) ([]R
 
 func (s *SQLite) Get(id int64) (*Record, error) {
 	row := s.db.QueryRow(`
-		SELECT r.id, r.timestamp, r.provider, r.model, r.endpoint, r.source, r.input_tokens, r.output_tokens, r.cache_read_tokens, r.cache_write_tokens, r.total_cost, r.duration_ms, r.streaming, r.status_code, b.request_body, b.response_body
-		FROM requests r LEFT JOIN bodies b ON r.id = b.request_id
+		SELECT r.id, r.timestamp, r.provider, r.model, r.endpoint, r.source, r.input_tokens, r.output_tokens, r.cache_read_tokens, r.cache_write_tokens, r.total_cost, r.duration_ms, r.streaming, r.status_code, b.request_body, b.response_body, h.request_headers, h.response_headers
+		FROM requests r
+		LEFT JOIN bodies b ON r.id = b.request_id
+		LEFT JOIN headers h ON r.id = h.request_id
 		WHERE r.id = ?`, id)
 
 	var rec Record
@@ -233,11 +261,12 @@ func (s *SQLite) Get(id int64) (*Record, error) {
 	var cost sql.NullFloat64
 	var streaming int
 	var reqBody, respBody []byte
+	var reqHdr, respHdr sql.NullString
 
 	err := row.Scan(&rec.ID, &ts, &rec.Provider, &rec.Model, &rec.Endpoint, &rec.Source,
 		&rec.InputTokens, &rec.OutputTokens, &rec.CacheReadTokens, &rec.CacheWriteTokens,
 		&cost, &rec.DurationMs, &streaming, &rec.StatusCode,
-		&reqBody, &respBody)
+		&reqBody, &respBody, &reqHdr, &respHdr)
 	if err != nil {
 		return nil, err
 	}
@@ -255,6 +284,16 @@ func (s *SQLite) Get(id int64) (*Record, error) {
 	}
 	if rec.ResponseBody, err = decompress(respBody); err != nil {
 		return nil, fmt.Errorf("decompress response body for record %d: %w", rec.ID, err)
+	}
+	if reqHdr.Valid {
+		if err := json.Unmarshal([]byte(reqHdr.String), &rec.RequestHeaders); err != nil {
+			return nil, fmt.Errorf("decode request headers for record %d: %w", rec.ID, err)
+		}
+	}
+	if respHdr.Valid {
+		if err := json.Unmarshal([]byte(respHdr.String), &rec.ResponseHeaders); err != nil {
+			return nil, fmt.Errorf("decode response headers for record %d: %w", rec.ID, err)
+		}
 	}
 
 	return &rec, nil
@@ -339,4 +378,16 @@ func PeriodToTimeRange(period string) (from, to time.Time) {
 		to = time.Time{}
 	}
 	return
+}
+
+// marshalHeaders encodes a header map as JSON for storage; nil stays NULL.
+func marshalHeaders(h map[string][]string) (any, error) {
+	if h == nil {
+		return nil, nil
+	}
+	b, err := json.Marshal(h)
+	if err != nil {
+		return nil, err
+	}
+	return string(b), nil
 }

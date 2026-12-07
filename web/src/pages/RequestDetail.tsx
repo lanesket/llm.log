@@ -157,6 +157,14 @@ export default function RequestDetail() {
           <div className="min-h-[400px]">
             <h3 className="text-sm font-medium text-[var(--color-text-secondary)] mb-2">Response Body</h3>
             <JsonViewer data={data.response_body} />
+          <div>
+            <h3 className="text-sm font-medium text-[var(--color-text-secondary)] mb-2">Request Headers</h3>
+            <HeaderList headers={data.request_headers} />
+          </div>
+          <div>
+            <h3 className="text-sm font-medium text-[var(--color-text-secondary)] mb-2">Response Headers</h3>
+            <HeaderList headers={data.response_headers} />
+          </div>
           </div>
         </div>
 
@@ -177,5 +185,22 @@ export default function RequestDetail() {
         </div>
       </div>
     </div>
+  );
+}
+
+function HeaderList({ headers }: { headers?: Record<string, string[]> | null }) {
+  const entries = Object.entries(headers ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  if (entries.length === 0) {
+    return <p className="text-sm text-[var(--color-text-tertiary)]">No headers recorded</p>;
+  }
+  return (
+    <dl className="text-sm font-mono space-y-1 break-all">
+      {entries.map(([name, values]) => (
+        <div key={name} className="flex gap-2">
+          <dt className="text-[var(--color-text-secondary)] shrink-0">{name}:</dt>
+          <dd className="text-foreground">{values.join(', ')}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

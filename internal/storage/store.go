@@ -20,6 +20,10 @@ type Record struct {
 	StatusCode       int
 	RequestBody      []byte // populated only by Get()
 	ResponseBody     []byte // populated only by Get()
+	// RequestHeaders and ResponseHeaders are stored as given (credentials already redacted by the
+	// proxy) and populated by Get(). Nil means none were recorded.
+	RequestHeaders  map[string][]string
+	ResponseHeaders map[string][]string
 }
 
 // StatRow is a single row from an aggregated stats query.
