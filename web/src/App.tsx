@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Loader2Icon } from "lucide-react";
 import { TimeRangeProvider } from "@/hooks/useTimeRange";
 import { ChameleonProvider } from "@/hooks/useChameleon";
@@ -42,9 +42,9 @@ function AppInner() {
 export default function App() {
   return (
     <TimeRangeProvider>
-      <BrowserRouter>
+      <HashRouter>
         <AppInner />
-      </BrowserRouter>
+      </HashRouter>
     </TimeRangeProvider>
   );
 }

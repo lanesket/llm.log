@@ -47,6 +47,15 @@ export function ProxyControl() {
     }
   };
 
+  if (status?.mode === 'reverse') {
+    return (
+      <div className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]" title={status.upstream}>
+        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+        <span>Reverse proxy → {status.upstream}</span>
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-center gap-3">
       {error && (

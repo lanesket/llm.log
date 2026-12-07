@@ -36,39 +36,39 @@ function buildParams(params: object): string {
 }
 
 export async function fetchStatus(): Promise<StatusResponse> {
-  return fetchAPI('/api/status');
+  return fetchAPI('api/status');
 }
 
 export async function fetchDashboard(from: string, to: string): Promise<DashboardResponse> {
   const q = buildParams({ from, to });
-  return fetchAPI(`/api/dashboard?${q}`);
+  return fetchAPI(`api/dashboard?${q}`);
 }
 
 export async function fetchRequests(params: RequestsParams): Promise<RequestsResponse> {
   const q = buildParams(params);
-  return fetchAPI(`/api/requests?${q}`);
+  return fetchAPI(`api/requests?${q}`);
 }
 
 export async function fetchRequestDetail(id: number): Promise<RequestDetailResponse> {
-  return fetchAPI(`/api/requests/${id}`);
+  return fetchAPI(`api/requests/${id}`);
 }
 
 export async function fetchAnalytics(params: AnalyticsParams): Promise<AnalyticsResponse> {
   const q = buildParams(params);
-  return fetchAPI(`/api/analytics?${q}`);
+  return fetchAPI(`api/analytics?${q}`);
 }
 
 export async function fetchFilters(from: string, to: string): Promise<FiltersResponse> {
   const q = buildParams({ from, to });
-  return fetchAPI(`/api/filters?${q}`);
+  return fetchAPI(`api/filters?${q}`);
 }
 
 export async function proxyStart(): Promise<ProxyActionResponse> {
-  return fetchAPI('/api/proxy/start', { method: 'POST' });
+  return fetchAPI('api/proxy/start', { method: 'POST' });
 }
 
 export async function proxyStop(): Promise<ProxyActionResponse> {
-  return fetchAPI('/api/proxy/stop', { method: 'POST' });
+  return fetchAPI('api/proxy/stop', { method: 'POST' });
 }
 
 export { ApiError };

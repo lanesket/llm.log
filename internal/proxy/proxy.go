@@ -315,6 +315,9 @@ func (p *Proxy) save(state *requestState, statusCode int, streaming bool, result
 		model = p.price.Normalize(state.provider.Name(), model)
 		cost = p.price.Cost(state.provider.Name(), model, result, multiplier, cacheTTL1h)
 	}
+	if state.reportedCost != nil {
+		cost = state.reportedCost
+	}
 
 	rec := &storage.Record{
 		Timestamp:        state.startTime,
@@ -355,6 +358,10 @@ type requestState struct {
 	startTime   time.Time
 	endpoint    string
 	source      string
+	// unrecorded marks a request to a path no wire format claims (e.g. UI assets); it is forwarded, not stored.
+	unrecorded bool
+	// reportedCost is the cost the upstream gateway reported for this call; it overrides the pricing table.
+	reportedCost *float64
 }
 
 // detectSource identifies the client from the User-Agent header.

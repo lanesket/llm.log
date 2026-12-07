@@ -4,6 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
 export default defineConfig({
+  // Relative asset URLs, so the UI also works under a path prefix (Blueshift serves apps at /a/<name>/).
+  base: "./",
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
