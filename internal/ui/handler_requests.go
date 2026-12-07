@@ -39,6 +39,9 @@ type requestDetail struct {
 	requestItem
 	RequestBody  *string `json:"request_body"`
 	ResponseBody *string `json:"response_body"`
+	// Headers are credential-redacted by the proxy before they are stored.
+	RequestHeaders  map[string][]string `json:"request_headers,omitempty"`
+	ResponseHeaders map[string][]string `json:"response_headers,omitempty"`
 }
 
 func recordToItem(rec storage.Record) requestItem {
@@ -175,6 +178,9 @@ func (s *Server) handleRequestDetail(w http.ResponseWriter, r *http.Request) {
 		body := string(rec.ResponseBody)
 		detail.ResponseBody = &body
 	}
+
+	detail.RequestHeaders = rec.RequestHeaders
+	detail.ResponseHeaders = rec.ResponseHeaders
 
 	writeJSON(w, http.StatusOK, detail)
 }

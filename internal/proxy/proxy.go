@@ -227,6 +227,7 @@ func (p *Proxy) onRequest(req *http.Request, ctx *goproxy.ProxyCtx) (*http.Reque
 	}
 
 	ctx.UserData = &requestState{
+		reqHeaders:  sanitizeHeaders(req.Header),
 		provider:    prov,
 		format:      format,
 		requestBody: body,
@@ -246,6 +247,7 @@ func (p *Proxy) onResponse(resp *http.Response, ctx *goproxy.ProxyCtx) *http.Res
 	if !ok || state == nil {
 		return resp
 	}
+	state.respHeaders = sanitizeHeaders(resp.Header)
 
 	if strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
 		// Tee: client reads streaming chunks in real-time, we accumulate for parsing
@@ -332,6 +334,8 @@ func (p *Proxy) save(state *requestState, statusCode int, streaming bool, result
 		StatusCode:       statusCode,
 		RequestBody:      state.requestBody,
 		ResponseBody:     result.ResponseBody,
+		RequestHeaders:   state.reqHeaders,
+		ResponseHeaders:  state.respHeaders,
 	}
 
 	costStr := "n/a"
@@ -355,6 +359,8 @@ type requestState struct {
 	startTime   time.Time
 	endpoint    string
 	source      string
+	reqHeaders  map[string][]string
+	respHeaders map[string][]string
 }
 
 // detectSource identifies the client from the User-Agent header.

@@ -1420,3 +1420,53 @@ func TestDashboardStats_Activity(t *testing.T) {
 		t.Errorf("second day requests = %d, want 1", data.Activity[1].Requests)
 	}
 }
+
+func TestHeadersRoundTrip(t *testing.T) {
+	store := testDB(t)
+
+	withHeaders := &Record{
+		Timestamp:       time.Now().UTC(),
+		Provider:        "openai",
+		Model:           "gpt-4o",
+		Endpoint:        "/v1/chat/completions",
+		StatusCode:      200,
+		RequestBody:     []byte(`{}`),
+		ResponseBody:    []byte(`{}`),
+		RequestHeaders:  map[string][]string{"Content-Type": {"application/json"}, "Authorization": {"[redacted]"}},
+		ResponseHeaders: map[string][]string{"X-Request-Id": {"abc", "def"}},
+	}
+	if err := store.Save(withHeaders); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.Get(withHeaders.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v := got.RequestHeaders["Content-Type"]; len(v) != 1 || v[0] != "application/json" {
+		t.Errorf("request Content-Type = %v", v)
+	}
+	if v := got.RequestHeaders["Authorization"]; len(v) != 1 || v[0] != "[redacted]" {
+		t.Errorf("request Authorization = %v", v)
+	}
+	if v := got.ResponseHeaders["X-Request-Id"]; len(v) != 2 || v[0] != "abc" || v[1] != "def" {
+		t.Errorf("response X-Request-Id = %v", v)
+	}
+
+	bare := &Record{
+		Timestamp:  time.Now().UTC(),
+		Provider:   "openai",
+		Model:      "gpt-4o",
+		Endpoint:   "/v1/chat/completions",
+		StatusCode: 200,
+	}
+	if err := store.Save(bare); err != nil {
+		t.Fatal(err)
+	}
+	gotBare, err := store.Get(bare.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotBare.RequestHeaders != nil || gotBare.ResponseHeaders != nil {
+		t.Errorf("record without headers returned %v / %v", gotBare.RequestHeaders, gotBare.ResponseHeaders)
+	}
+}

@@ -86,6 +86,8 @@ export interface RequestsResponse {
 export interface RequestDetailResponse extends RequestItem {
   request_body: string;
   response_body: string;
+  request_headers?: Record<string, string[]> | null;
+  response_headers?: Record<string, string[]> | null;
 }
 
 // Analytics
