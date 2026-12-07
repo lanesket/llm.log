@@ -337,7 +337,7 @@ export function Requests() {
 
               {/* Open full view link */}
               <a
-                href={`/requests/${detail.id}`}
+                href={`#/requests/${detail.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-[var(--color-text-secondary)] hover:text-foreground transition-colors"
